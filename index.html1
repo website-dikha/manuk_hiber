@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird Extreme</title>
+<style>
+  body { margin:0; display:flex; justify-content:center; align-items:center; height:100vh; background:#70c5ce; }
+  canvas { border:2px solid #000; background:#87CEEB; }
+</style>
+</head>
+<body>
+<canvas id="game" width="400" height="600"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let score = 0;
+let level = 1;
+let gravity = 0.35;
+let flapPower = -7;
+let pipeSpeed = 3; // lebih cepat
+let gap = 180; // lebih kecil, jadi lebih sulit
+let pipeInterval = 300;
+
+const bird = { x:50, y:300, width:35, height:25, velocity:0, wing:0, wingDir:1 };
+
+let pipes = [];
+let groundHeight = 50;
+let groundX = 0;
+
+// Clouds
+let clouds = [];
+for(let i=0;i<5;i++){
+  clouds.push({x: Math.random()*canvas.width, y: Math.random()*200, size: Math.random()*40+20, speed: Math.random()*0.3+0.1});
+}
+
+// Controls
+document.addEventListener('keydown', e=>{ if(e.code==="Space") flap(); });
+canvas.addEventListener('click', flap);
+function flap(){ bird.velocity = flapPower; }
+
+// Pipe functions
+function createPipe() {
+  let topHeight = Math.floor(Math.random() * (canvas.height - gap - 150)) + 50;
+  pipes.push({ x: canvas.width, top: topHeight, bottom: canvas.height - topHeight - gap, passed:false });
+}
+function collision(b,p){
+  return bird.x+bird.width>p.x && bird.x<p.x+90 &&
+         (bird.y<p.top || bird.y+bird.height>canvas.height-p.bottom-groundHeight);
+}
+
+// Draw
+function drawBackground(){
+  let grad = ctx.createLinearGradient(0,0,0,canvas.height);
+  grad.addColorStop(0,"#87CEEB"); grad.addColorStop(1,"#ffffff");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="white";
+  clouds.forEach(c=>{
+    ctx.beginPath(); ctx.arc(c.x,c.y,c.size,0,Math.PI*2); ctx.fill();
+    c.x -= c.speed; if(c.x + c.size <0) c.x=canvas.width+c.size;
+  });
+}
+
+function drawPipes(){
+  pipes.forEach(p=>{
+    p.x -= pipeSpeed;
+    ctx.fillStyle="#228B22";
+    ctx.fillRect(p.x,0,90,p.top);
+    ctx.fillRect(p.x,canvas.height-p.bottom-groundHeight,90,p.bottom);
+    if(collision(bird,p)) resetGame();
+    if(!p.passed && bird.x>p.x+90){ score++; p.passed=true; if(score%5===0) levelUp(); }
+  });
+  if(pipes.length>0 && pipes[0].x+90<0) pipes.shift();
+  if(pipes.length===0 || pipes[pipes.length-1].x<canvas.width-pipeInterval) createPipe();
+}
+
+function drawGround(){
+  groundX -= pipeSpeed;
+  if(groundX<=-canvas.width) groundX=0;
+  ctx.fillStyle="#DEB887"; ctx.fillRect(groundX,canvas.height-groundHeight,canvas.width*2,groundHeight);
+  ctx.strokeStyle="#A0522D"; ctx.strokeRect(groundX,canvas.height-groundHeight,canvas.width*2,groundHeight);
+}
+
+function drawBird(){
+  bird.wing += bird.wingDir*2;
+  if(bird.wing>8||bird.wing<-8) bird.wingDir*=-1;
+  ctx.fillStyle="yellow";
+  ctx.beginPath();
+  ctx.ellipse(bird.x+bird.width/2,bird.y+bird.height/2,bird.width/2,bird.height/2,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="orange"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="black"; ctx.beginPath();
+  ctx.arc(bird.x+bird.width*0.7,bird.y+bird.height*0.3,3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="orange"; ctx.beginPath();
+  ctx.moveTo(bird.x+bird.width,bird.y+bird.height/2);
+  ctx.lineTo(bird.x+bird.width+6,bird.y+bird.height/2-4);
+  ctx.lineTo(bird.x+bird.width+6,bird.y+bird.height/2+4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="yellow"; ctx.beginPath();
+  ctx.ellipse(bird.x+bird.width/2-5,bird.y+bird.height/2+bird.wing,8,4,Math.PI/4,0,Math.PI*2); ctx.fill();
+}
+
+function levelUp(){ level++; pipeSpeed+=0.5; gap-=5; if(gap<130) gap=130; }
+function resetGame(){ alert(`Game Over!\nSkor: ${score}\nLevel: ${level}`); bird.y=300; bird.velocity=0; pipes=[]; score=0; level=1; pipeSpeed=3; gap=180; }
+
+// Main loop
+function loop(){
+  bird.velocity += gravity; bird.y += bird.velocity;
+  drawBackground(); drawPipes(); drawGround(); drawBird();
+  if(bird.y+bird.height>canvas.height-groundHeight||bird.y<0) resetGame();
+  ctx.fillStyle="black"; ctx.font="25px Arial"; ctx.fillText(`Skor: ${score}`,10,30);
+  ctx.fillText(`Level: ${level}`,10,60);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+  </html>
